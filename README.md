@@ -1,52 +1,35 @@
-# LifePatch
+# 🛠️🍳 LifePatch — The Anti-Yes-Man Daily Survival App
 
-**LifePatch** is a 100% free, zero-login, mobile-first Progressive Web App (PWA) built for Gen-Z and Gen-Alpha. It handles everyday DIY home repairs, hostel/budget cooking, and brutally honest **"Anti-Yes-Man"** AI guidance—with **zero auth, zero subscriptions, and zero heavy spinners**.
+> **No Login. No Subscriptions. No Fake "Yes-Man" AI.**  
+> A 100% free, open-source, mobile-first Progressive Web App (PWA) built to solve real everyday problems—fixing broken household items, cooking with whatever is left in your kitchen, and stopping bad ideas before they break your stuff.
 
-## Core Features
+🌐 **Live App:** [life-patch.vercel.app](https://life-patch.vercel.app)
 
-- **Zero Login, Zero Paywall:** Preferences (kitchen equipment setup, saved patches) live purely in browser `localStorage`.
-- **0ms Instant Offline Library:** 12 home repairs + 12 hostel/budget recipes bundled locally (`src/data/offlinePatches.js`) and cached via `vite-plugin-pwa`.
-- **Anti-Yes-Man AI (`/api/patch.js`):** Refuses dangerous or impossible requests (drying wet electronics with a hairdryer, poking a plugged-in toaster, mixing bleach & ammonia, "40g protein in ₹20") with an immediate red `STOP` verdict.
-- **Mobile Camera + Compression:** `CameraInput.jsx` captures directly from rear camera (`capture="environment"`) or gallery and compresses to max 800px JPEG via HTML5 `<canvas>` before sending to `/api/patch`.
-- **Hands-Free Step Player:** Built-in per-step countdown timers + Web Speech API voice navigation (`"Next"`, `"Back"`, `"Repeat"`, `"Start Timer"`).
+---
 
-## Local Development
+## 💡 The Idea Behind LifePatch
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. (Optional) Copy environment template if testing live AI locally with Vercel CLI:
-   ```bash
-   cp .env.example .env.local
-   ```
-   > Even with **no API keys**, `/api/patch.js` falls back cleanly to the built-in Anti-Yes-Man safety guard + demo mode, and all 24 offline Fix & Cook patches work instantly.
-3. Run the Vite dev server:
-   ```bash
-   npm run dev
-   ```
-   Or run with Vercel CLI to execute `/api/patch.js` locally alongside Vite:
-   ```bash
-   npx vercel dev
-   ```
+Most AI tools today are **"Yes-Men"**—if you ask *"Can I dry my wet phone with a hairdryer?"* or *"Give me a 40g protein meal under ₹20"*, they politely say *"Sure! Great idea!"* even when it is dangerous or impossible. Meanwhile, searching for a simple tap leak or a 10-minute hostel recipe online forces you through 15-minute videos, 20 unavailable ingredients, and annoying paywalls.
 
-## Push to GitHub
+**LifePatch flips that completely:**
+* **It talks like a brutally honest friend**, not a corporate chatbot. If an idea is unsafe or unrealistic, it flashes a red **STOP** card and tells you **NO** straight up.
+* **It works like a native mobile app** directly from your browser—zero login, zero database tracking, and zero subscription fees.
+* **It loads in 0ms** with built-in offline survival guides, even when your internet is dead.
 
-```bash
-git init
-git add .
-git commit -m "feat: initial LifePatch PWA"
-git branch -M main
-git remote add origin https://github.com/<your-username>/lifepatch.git
-git push -u origin main
-```
+---
 
-## Deploy to Vercel
+## ⚡ Core Features
 
-1. Go to [vercel.com/new](https://vercel.com/new) and import your `lifepatch` GitHub repository.
-2. Vercel auto-detects **Vite** (`npm run build` -> `dist`) and configures `/api/patch.js` as a Serverless Function. `vercel.json` handles SPA routing without overriding `/api/*`.
-3. (Optional) Under **Project Settings → Environment Variables**, add one or more keys:
-   - `GEMINI_API_KEY` (Primary — supports text + camera photo analysis)
-   - `GROQ_API_KEY` (Secondary fallback)
-   - `NVIDIA_NIM_API_KEY` (Tertiary fallback)
-4. Click **Deploy**. Open the deployed URL on Android Chrome or iOS Safari and tap **Add to Home Screen** to install as a standalone PWA.
+* **🔧 FIX (DIY Home Repair):** Snap a photo or describe what's broken (leaking tap, wet phone, loose switch, jammed zip). Get exact household tools needed, step-by-step instructions, and **realistic local repair costs in ₹** so mechanics can't overcharge you.
+* **🍳 COOK (No-Bakwas Kitchen):** Select your actual setup (*Kettle Only, Induction, Gas, Microwave, No-Fire*) and the ingredients you actually have. Get realistic, budget-friendly recipes with built-in step timers.
+* **🛑 HONEST AI (Anti-Yes-Man Engine):** Combines instant safety guardrails with Vision AI to catch dangerous hacks (electrical hazards, chemical mixing, swollen batteries, bad tech myths) and gives safe alternatives.
+* **🎙️ Hands-Free Voice & Step Timers:** Built-in `MM:SS` countdown timers with audio alerts + browser voice commands (`"Next"`, `"Back"`, `"Repeat"`, `"Start Timer"`) so you don't have to touch your screen with wet or messy hands.
+* **📴 24 Instant Offline Guides:** Pre-loaded with 12 common home repairs and 12 hostel/budget recipes that open instantaneously without internet.
+
+---
+
+## 🔓 Open-Source Freedom: Fork, Customize & Make It Yours!
+
+**LifePatch is 100% Open Source.** You don't need anyone's permission to use this project:
+* **Fork this repository** and build your own version.
+* **
