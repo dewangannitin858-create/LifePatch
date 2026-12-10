@@ -41,11 +41,32 @@ function playBeep() {
   }
 }
 
+function normalizeStep(step, index) {
+  const item = typeof step === "string" ? { instruction: step } : step || {};
+  const durationSec = Number(item.durationSec ?? item.timerSeconds ?? 0);
+  return {
+    title:
+      (typeof item.title === "string" && item.title.trim()) ||
+      (typeof item.headline === "string" && item.headline.trim()) ||
+      `Step ${index + 1}`,
+    instruction:
+      (typeof item.instruction === "string" && item.instruction.trim()) ||
+      (typeof item.text === "string" && item.text.trim()) ||
+      (typeof item.detail === "string" && item.detail.trim()) ||
+      "Follow this step carefully.",
+    warning: typeof item.warning === "string" ? item.warning.trim() : "",
+    durationSec: Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0,
+  };
+}
+
 export default function StepPlayer({ steps = [] }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
 
-  const safeSteps = Array.isArray(steps) ? steps : [];
+  const safeSteps = useMemo(
+    () => (Array.isArray(steps) ? steps.map(normalizeStep) : []),
+    [steps]
+  );
   const currentStep = safeSteps[stepIndex] || null;
 
   const initialDuration = currentStep?.durationSec || 0;
@@ -111,8 +132,10 @@ export default function StepPlayer({ steps = [] }) {
   const spokenText = useMemo(() => {
     if (!currentStep) return "";
     const parts = [
-      `Step ${stepIndex + 1} of ${safeSteps.length}. ${currentStep.title}.`,
-      currentStep.instruction,
+      `Step ${stepIndex + 1} of ${safeSteps.length}. ${
+        currentStep.title || `Step ${stepIndex + 1}`
+      }.`,
+      currentStep.instruction || "Follow this step carefully.",
     ];
     if (currentStep.warning) {
       parts.push(`Heads up: ${currentStep.warning}`);

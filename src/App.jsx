@@ -27,6 +27,53 @@ import BottomNav from "./components/BottomNav.jsx";
 import CameraInput from "./components/CameraInput.jsx";
 import VerdictCard from "./components/VerdictCard.jsx";
 
+function firstText(...values) {
+  return values.find((value) => typeof value === "string" && value.trim())?.trim() || "";
+}
+
+function normalizeAiPatch(data, mode) {
+  const steps = Array.isArray(data.steps)
+    ? data.steps.map((step, index) => {
+        const item = typeof step === "string" ? { instruction: step } : step || {};
+        const durationSec = Number(item.durationSec ?? item.timerSeconds ?? 0);
+        return {
+          title: firstText(item.title, item.headline) || `Step ${index + 1}`,
+          instruction:
+            firstText(item.instruction, item.text, item.detail) ||
+            "Follow this step carefully.",
+          warning: firstText(item.warning),
+          durationSec: Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0,
+        };
+      })
+    : [];
+
+  return {
+    ...data,
+    verdict: ["DIY_EASY", "TRICKY", "STOP"].includes(data.verdict)
+      ? data.verdict
+      : "TRICKY",
+    provider: firstText(data.provider),
+    category: firstText(data.category) || (mode === "cook" ? "cook" : "fix"),
+    title: firstText(data.title, data.headline, data.text) || "LifePatch Verdict",
+    summary:
+      firstText(data.summary, data.honestCheck, data.detail, data.text) ||
+      "Here is the honest breakdown.",
+    why: firstText(data.why, data.honestCheck, data.detail),
+    estTime: firstText(data.estTime, data.estimatedTime),
+    estCost: firstText(data.estCost, data.estimatedCost),
+    safetyNote: firstText(data.safetyNote),
+    alternative: firstText(data.alternative),
+    toolsOrIngredients: (
+      Array.isArray(data.toolsOrIngredients)
+        ? data.toolsOrIngredients
+        : Array.isArray(data.neededItems)
+        ? data.neededItems
+        : []
+    ).filter((item) => typeof item === "string" && item.trim()),
+    steps,
+  };
+}
+
 function SkeletonPatchLoader() {
   return (
     <div className="space-y-3 rounded-3xl border border-slate-800 bg-[#121926] p-4">
@@ -212,8 +259,9 @@ export default function App() {
         throw new Error(data?.error || "Could not reach Honest AI.");
       }
 
-      setAiResult(data);
-      setRecentAi(pushRecentAiPatch(data));
+      const patch = normalizeAiPatch(data, mode);
+      setAiResult(patch);
+      setRecentAi(pushRecentAiPatch(patch));
     } catch (err) {
       setAiError(
         err?.message ||

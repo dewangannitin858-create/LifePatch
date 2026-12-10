@@ -37,9 +37,27 @@ const VERDICT_THEMES = {
   },
 };
 
+function firstText(...values) {
+  return values.find((value) => typeof value === "string" && value.trim())?.trim() || "";
+}
+
 export default function VerdictCard({ patch, isSaved, onToggleSave }) {
   if (!patch) return null;
 
+  const title = firstText(patch.title, patch.headline, patch.text) || "LifePatch Verdict";
+  const summary =
+    firstText(patch.summary, patch.honestCheck, patch.detail, patch.text) ||
+    "Here is the honest breakdown.";
+  const why = firstText(patch.why, patch.honestCheck, patch.detail);
+  const estTime = firstText(patch.estTime, patch.estimatedTime);
+  const estCost = firstText(patch.estCost, patch.estimatedCost);
+  const safetyNote = firstText(patch.safetyNote);
+  const alternative = firstText(patch.alternative);
+  const toolsOrIngredients = Array.isArray(patch.toolsOrIngredients)
+    ? patch.toolsOrIngredients.filter((item) => typeof item === "string" && item.trim())
+    : Array.isArray(patch.neededItems)
+    ? patch.neededItems.filter((item) => typeof item === "string" && item.trim())
+    : [];
   const theme = VERDICT_THEMES[patch.verdict] || VERDICT_THEMES.TRICKY;
   const VerdictIcon = theme.icon;
 
@@ -58,7 +76,7 @@ export default function VerdictCard({ patch, isSaved, onToggleSave }) {
               {theme.label}
             </span>
 
-            {patch.provider && (
+            {firstText(patch.provider) && (
               <span className="rounded-full border border-slate-700/80 bg-slate-900/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
                 {patch.provider === "safety-guard"
                   ? "Safety Guard"
@@ -86,72 +104,71 @@ export default function VerdictCard({ patch, isSaved, onToggleSave }) {
         </div>
 
         <h2 className="mt-3 text-xl font-extrabold leading-tight text-white">
-          {patch.title}
+          {title}
         </h2>
 
         <p className="mt-2 text-[15px] font-medium leading-relaxed text-slate-100">
-          {patch.summary}
+          {summary}
         </p>
 
-        {patch.why && (
+        {why && (
           <div className="mt-3 rounded-2xl border border-slate-800/80 bg-slate-950/60 p-3 text-sm leading-relaxed text-slate-300">
             <span className="font-bold text-slate-100">The Honest Reality: </span>
-            {patch.why}
+            {why}
           </div>
         )}
 
         {/* Time & Cost Meta */}
-        {(patch.estTime || patch.estCost) && (
+        {(estTime || estCost) && (
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/80 px-3 py-2.5 text-xs text-slate-200">
               <Clock className="h-4 w-4 shrink-0 text-sky-400" />
-              <span className="truncate font-semibold">{patch.estTime || "Quick"}</span>
+              <span className="truncate font-semibold">{estTime || "Quick"}</span>
             </div>
             <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/80 px-3 py-2.5 text-xs text-slate-200">
               <IndianRupee className="h-4 w-4 shrink-0 text-emerald-400" />
-              <span className="truncate font-semibold">{patch.estCost || "Low cost"}</span>
+              <span className="truncate font-semibold">{estCost || "Low cost"}</span>
             </div>
           </div>
         )}
 
         {/* Safety Note */}
-        {patch.safetyNote && (
+        {safetyNote && (
           <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-rose-500/40 bg-rose-950/50 p-3 text-xs leading-relaxed text-rose-200">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-            <span>{patch.safetyNote}</span>
+            <span>{safetyNote}</span>
           </div>
         )}
 
         {/* Safe / Realistic Alternative */}
-        {patch.alternative && (
+        {alternative && (
           <div className="mt-3 rounded-2xl border border-emerald-500/35 bg-emerald-950/40 p-3 text-xs leading-relaxed text-emerald-100">
             <span className="font-bold text-emerald-300">What to do instead: </span>
-            {patch.alternative}
+            {alternative}
           </div>
         )}
 
         {/* Tools / Ingredients */}
-        {Array.isArray(patch.toolsOrIngredients) &&
-          patch.toolsOrIngredients.length > 0 && (
-            <div className="mt-4">
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-300">
-                <Wrench className="h-3.5 w-3.5 text-slate-400" />
-                <span>
-                  {patch.category === "cook" ? "Ingredients" : "What you need"}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {patch.toolsOrIngredients.map((item, idx) => (
-                  <span
-                    key={`${item}-${idx}`}
-                    className="rounded-xl border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-200"
-                  >
-                    {item}
-                  </span>
-                ))}
-              </div>
+        {toolsOrIngredients.length > 0 && (
+          <div className="mt-4">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-300">
+              <Wrench className="h-3.5 w-3.5 text-slate-400" />
+              <span>
+                {patch.category === "cook" ? "Ingredients" : "What you need"}
+              </span>
             </div>
-          )}
+            <div className="flex flex-wrap gap-1.5">
+              {toolsOrIngredients.map((item, idx) => (
+                <span
+                  key={`${item}-${idx}`}
+                  className="rounded-xl border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-200"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Interactive Step Player (when steps exist) */}

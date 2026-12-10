@@ -188,18 +188,23 @@ function normalizeSteps(rawSteps) {
     if (typeof s === "string") {
       return {
         title: `Step ${idx + 1}`,
-        instruction: s,
+        instruction: s.trim() || "Follow this step carefully.",
         warning: "",
         durationSec: 0
       };
     }
+    const durationSec = Number(s?.durationSec ?? s?.timerSeconds ?? 0);
     return {
-      title: s?.title || `Step ${idx + 1}`,
-      instruction: s?.instruction || s?.text || s?.detail || "Follow this step carefully.",
-      warning: s?.warning || "",
-      durationSec: Number(s?.durationSec ?? s?.timerSeconds ?? 0) || 0
+      title: firstText(s?.title, s?.headline) || `Step ${idx + 1}`,
+      instruction: firstText(s?.instruction, s?.text, s?.detail) || "Follow this step carefully.",
+      warning: firstText(s?.warning),
+      durationSec: Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0
     };
   });
+}
+
+function firstText(...values) {
+  return values.find((value) => typeof value === "string" && value.trim())?.trim() || "";
 }
 
 export default async function handler(req, res) {
@@ -321,8 +326,8 @@ export default async function handler(req, res) {
 
     // Remove <think> blocks (closed or unclosed) and markdown code fences
     const cleaned = rawContent
-      .replace(/<think>[\s\S]*?<\/think>/gi, "")
-      .replace(/<think>[\s\S]*/gi, "")
+      .replace(/<think\b[^>]*>[\s\S]*?<\/think\s*>/gi, "")
+      .replace(/<think\b[^>]*>[\s\S]*/gi, "")
       .replace(/```json|```/gi, "")
       .trim();
 
@@ -337,13 +342,13 @@ export default async function handler(req, res) {
       verdict: ["DIY_EASY", "TRICKY", "STOP"].includes(parsed.verdict) ? parsed.verdict : "TRICKY",
       provider: "nvidia-nim",
       category,
-      title: parsed.title || parsed.headline || "LifePatch Verdict",
-      summary: parsed.summary || parsed.honestCheck || "Here is the honest breakdown.",
-      why: parsed.why || parsed.honestCheck || "",
-      estTime: parsed.estTime || parsed.estimatedTime || "10 mins",
-      estCost: parsed.estCost || parsed.estimatedCost || "₹0 - ₹50",
-      safetyNote: parsed.safetyNote || "",
-      alternative: parsed.alternative || "",
+      title: firstText(parsed.title, parsed.headline, parsed.text) || "LifePatch Verdict",
+      summary: firstText(parsed.summary, parsed.honestCheck, parsed.detail, parsed.text) || "Here is the honest breakdown.",
+      why: firstText(parsed.why, parsed.honestCheck, parsed.detail),
+      estTime: firstText(parsed.estTime, parsed.estimatedTime) || "10 mins",
+      estCost: firstText(parsed.estCost, parsed.estimatedCost) || "₹0 - ₹50",
+      safetyNote: firstText(parsed.safetyNote),
+      alternative: firstText(parsed.alternative),
       toolsOrIngredients: Array.isArray(parsed.toolsOrIngredients)
         ? parsed.toolsOrIngredients
         : Array.isArray(parsed.neededItems)
