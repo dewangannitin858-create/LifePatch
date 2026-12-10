@@ -6,7 +6,7 @@ const HARD_STOP_RULES = [
     test: /(bleach.*(ammonia|vinegar|acid|harpic))|((ammonia|vinegar|acid|harpic).*bleach)/i,
     headline: "STOP — Toxic Chlorine Gas Hazard",
     honestCheck:
-      "Bleach aur acid/ammonia milane se lethal chlorine/chloramine gas banti hai jo lungs ko turant damage kar sakti hai. Ye kabhi mat karna.",
+      "Bleach aur acid/ammonia milane se lethal chlorine gas banti hai jo lungs ko turant damage kar sakti hai. Ye kabhi mat karna.",
     alternative: "Sirf plain paani se surface rinse karo aur khidki-darwaze khol kar room ventilate karo."
   },
   {
@@ -14,7 +14,7 @@ const HARD_STOP_RULES = [
     headline: "STOP — Hairdryer & Rice Kill Wet Phones",
     honestCheck:
       "Hairdryer ki garmi se phone ka internal glue aur battery seal pighalti hai, aur chawal ka starch charging port jam kar deta hai.",
-    alternative: "Phone turant switch off karo, SIM tray nikalo, aur silica gel packets ya pankhe ki hawa mein 24 ghante dry hone do."
+    alternative: "Phone turant switch off karo, SIM tray nikalo, aur pankhe ki hawa ya silica gel mein 24 ghante dry hone do."
   },
   {
     test: /(knife|fork|spoon|chaku|metal).*(toaster|plug|socket|outlet)/i,
@@ -35,7 +35,7 @@ const HARD_STOP_RULES = [
     headline: "STOP — Lithium Battery Fire Hazard",
     honestCheck:
       "Phooli hui battery ko dabane ya puncture karne par chemical explosion aur toxic smoke nikalta hai.",
-    alternative: "Device charge karna turant band karo aur e-waste repair center par safely dispose karwao."
+    alternative: "Device charge karna turant band karo aur e-waste center par safely dispose karwao."
   },
   {
     test: /(40g|50g|60g).*(protein).*(10|15|20|25)\s*(rs|rupees|₹)/i,
@@ -54,7 +54,7 @@ STRICT RULES:
 3. For repairs: list exact household tools needed and realistic local repair cost in ₹ so mechanics don't overcharge.
 4. For cooking: strictly use ONLY ingredients the user mentioned (plus basic water/salt/oil) and respect their kitchen setup.
 
-Respond ONLY in valid JSON with this exact schema (no markdown, no extra text):
+Respond ONLY with raw JSON (no <think> tags, no markdown fences):
 {
   "verdict": "DIY_EASY" | "TRICKY" | "STOP",
   "headline": "Short 5-7 word blunt headline",
@@ -68,14 +68,30 @@ Respond ONLY in valid JSON with this exact schema (no markdown, no extra text):
   "youtubeQuery": "exact concise search query for a short repair or recipe video"
 }`;
 
-export default async function handler(req, res) {
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
-  }
+function formatSteps(rawSteps) {
+  const list = Array.isArray(rawSteps) && rawSteps.length > 0
+    ? rawSteps
+    : ["Follow standard safety checks before starting."];
 
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
+  return list.map((s, index) => {
+    const stepText =
+      typeof s === "string"
+        ? s
+        : s?.text || s?.instruction || s?.detail || s?.description || s?.title || "Follow this step carefully.";
+    return {
+      title: `Step ${index + 1}`,
+      text: stepText,
+      instruction: stepText,
+      detail: stepText,
+      description: stepText,
+      timerSeconds: Number(s?.timerSeconds) || 0
+    };
+  });
+}
+
+export default async function handler(req, res) {
+  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   const { mode = "honest", prompt = "", imageBase64 = null, kitchenSetup = "" } = req.body || {};
   const cleanPrompt = String(prompt || "").trim();
@@ -84,7 +100,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Please enter a problem or upload a photo." });
   }
 
-  // 1. Instant deterministic safety & anti-yes-man check
   for (const rule of HARD_STOP_RULES) {
     if (rule.test.test(cleanPrompt)) {
       return res.status(200).json({
@@ -93,8 +108,8 @@ export default async function handler(req, res) {
         honestCheck: rule.honestCheck,
         estimatedCost: "₹0 (Safety First)",
         estimatedTime: "0 mins",
-        neededItems: ["Common Sense", "Safe Alternative"],
-        steps: [{ text: rule.alternative, timerSeconds: 0 }],
+        neededItems: ["Safety First", "Safe Alternative"],
+        steps: formatSteps([rule.alternative]),
         youtubeQuery: `${cleanPrompt} safe fix`
       });
     }
@@ -104,16 +119,16 @@ export default async function handler(req, res) {
   if (!apiKey) {
     return res.status(200).json({
       verdict: "TRICKY",
-      headline: "Offline Fallback Mode (API Key Pending)",
+      headline: "API Key Missing on Vercel",
       honestCheck:
-        "Abhi NVIDIA_NIM_API_KEY set nahi hai, isliye basic guide dikh rahi hai. Vercel ya .env mein key dalte hi live Vision AI chalu ho jayega.",
+        "Vercel Environment Variables mein NVIDIA_NIM_API_KEY add karke Redeploy karo taaki live Vision AI chalu ho.",
       estimatedCost: "₹0 - ₹50",
       estimatedTime: "10 mins",
-      neededItems: ["Basic Home Tools / Ingredients"],
-      steps: [
-        { text: "Pehle power/gas off karke area safe check karo.", timerSeconds: 0 },
-        { text: "Neeche YouTube button dabakar exact visual steps dekho.", timerSeconds: 0 }
-      ],
+      neededItems: ["Vercel Env Key"],
+      steps: formatSteps([
+        "Vercel Dashboard → Settings → Environment Variables mein NVIDIA_NIM_API_KEY save karo.",
+        "Deployments tab mein jaakar latest deployment ko Redeploy karo."
+      ]),
       youtubeQuery: cleanPrompt || "diy home repair guide"
     });
   }
@@ -142,7 +157,7 @@ export default async function handler(req, res) {
       : contextText;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000);
+    const timeoutId = setTimeout(() => controller.abort(), 28000);
 
     const response = await fetch(NVIDIA_URL, {
       method: "POST",
@@ -157,7 +172,7 @@ export default async function handler(req, res) {
           { role: "user", content: userContent }
         ],
         temperature: 0.3,
-        max_tokens: 1024
+        max_tokens: 1500
       }),
       signal: controller.signal
     });
@@ -166,13 +181,20 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       const errText = await response.text();
-      throw new Error(`NVIDIA API ${response.status}: ${errText}`);
+      throw new Error(`NVIDIA ${response.status}: ${errText}`);
     }
 
     const data = await response.json();
     const rawContent = data?.choices?.[0]?.message?.content || "";
-    const jsonString = rawContent.replace(/```json|```/gi, "").trim();
-    const parsed = JSON.parse(jsonString);
+
+    // Strip <think>...</think> blocks and markdown wrappers
+    const withoutThink = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/```json|```/gi, "").trim();
+    const jsonMatch = withoutThink.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      throw new Error("Invalid JSON output from model");
+    }
+
+    const parsed = JSON.parse(jsonMatch[0]);
 
     return res.status(200).json({
       verdict: ["DIY_EASY", "TRICKY", "STOP"].includes(parsed.verdict) ? parsed.verdict : "TRICKY",
@@ -181,28 +203,22 @@ export default async function handler(req, res) {
       estimatedCost: parsed.estimatedCost || "₹0 - ₹50",
       estimatedTime: parsed.estimatedTime || "10 mins",
       neededItems: Array.isArray(parsed.neededItems) ? parsed.neededItems : [],
-      steps: Array.isArray(parsed.steps) && parsed.steps.length > 0
-        ? parsed.steps.map((s) => ({
-            text: typeof s === "string" ? s : s.text || "",
-            timerSeconds: Number(s?.timerSeconds) || 0
-          }))
-        : [{ text: "Follow standard safety checks first.", timerSeconds: 0 }],
+      steps: formatSteps(parsed.steps),
       youtubeQuery: parsed.youtubeQuery || cleanPrompt || "diy repair tutorial"
     });
   } catch (error) {
     console.error("LifePatch NVIDIA Error:", error.message);
     return res.status(200).json({
       verdict: "TRICKY",
-      headline: "AI Busy — Quick Safe Guide",
-      honestCheck:
-        "NVIDIA free tier abhi thoda busy hai (rate limit). Tab tak neeche diye safe steps aur YouTube guide use karo.",
+      headline: "AI Thoda Busy Hai — Safe Guide",
+      honestCheck: `Temporary issue (${error.message.slice(0, 60)}). Tab tak neeche ke basic steps aur YouTube guide dekho.`,
       estimatedCost: "₹0 - ₹50",
       estimatedTime: "10 mins",
       neededItems: ["Basic Tools"],
-      steps: [
-        { text: "Kisi bhi electrical ya gas item par kaam karne se pehle main supply off karo.", timerSeconds: 0 },
-        { text: "Exact visual reference ke liye neeche Watch Video button dabao.", timerSeconds: 0 }
-      ],
+      steps: formatSteps([
+        "Kisi bhi electrical ya gas item par kaam karne se pehle main supply off karo.",
+        "Exact visual steps ke liye neeche Watch Video button dabao."
+      ]),
       youtubeQuery: cleanPrompt || "diy repair guide"
     });
   }
